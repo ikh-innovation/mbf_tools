@@ -84,6 +84,15 @@ uint32_t PIHUndocking::moveForward() const
             return mbf_msgs::RecoveryResult::CANCELED;
         }
 
+        // A stale transform freezes the pose, so the distance would never grow: stop instead
+        geometry_msgs::PoseStamped robot_pose;
+        if (!local_costmap_->getRobotPose(robot_pose))
+        {
+            publishStop();
+            ROS_ERROR("Could not get the robot pose, stop moving forwards");
+            return mbf_msgs::RecoveryResult::TF_ERROR;
+        }
+
         cmd_vel_pub_.publish(twist);
 
         ////////////
