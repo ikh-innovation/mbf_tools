@@ -98,7 +98,6 @@ uint32_t PIHUndocking::moveForward() const
         // prev_cost = cost;
         ////////////
 
-        ros::spinOnce();
         r.sleep();
     }
     return mbf_msgs::RecoveryResult::SUCCESS;

@@ -151,7 +151,6 @@ while (true)
   twist.angular.z = cmd;
   cmd_vel_pub_.publish(twist);
 
-  ros::spinOnce();
   r.sleep();  
   
 }

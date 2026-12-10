@@ -68,7 +68,6 @@ uint32_t MoveBackRecovery::moveBack() const
         }
 
         cmd_vel_pub_.publish(twist);
-        ros::spinOnce();
         r.sleep();
     }
     return mbf_msgs::ExePathResult::SUCCESS;
