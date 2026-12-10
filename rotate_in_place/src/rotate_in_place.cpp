@@ -40,6 +40,7 @@ void RotateInPlace::initialize(
       boost::bind(&RotateInPlace::reconfigure_callback, this, _1, _2);
   config_server->setCallback(cb);
 
+  canceled_ = false;
   initialized_ = true;
 }
 
@@ -178,7 +179,6 @@ bool RotateInPlace::cancel() {
 uint32_t RotateInPlace::runBehavior(std::string &message) {
   ROS_ASSERT(initialized_);
   ROS_INFO("Start RotateInPlace-Recovery.");
-  canceled_ = false;
 
   ROS_INFO("attempting to rotate");
   auto res = rotate();
@@ -187,6 +187,9 @@ uint32_t RotateInPlace::runBehavior(std::string &message) {
   publishStop();
   ROS_INFO("Finished RotateInPlace-Recovery");
 
+  // Reset when the run ends, not when it starts: a cancel that comes before
+  // runBehavior starts must still stop this run
+  canceled_ = false;
   return res;
 }
 

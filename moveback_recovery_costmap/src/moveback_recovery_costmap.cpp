@@ -52,6 +52,7 @@ void MoveBackRecoveryCostmap::initialize(
       boost::bind(&MoveBackRecoveryCostmap::reconfigure_callback, this, _1, _2);
   config_server->setCallback(cb);
 
+  canceled_ = false;
   initialized_ = true;
 }
 
@@ -258,7 +259,6 @@ bool MoveBackRecoveryCostmap::cancel() {
 uint32_t MoveBackRecoveryCostmap::runBehavior(std::string &message) {
   ROS_ASSERT(initialized_);
   ROS_INFO("Start Moveback-Recovery.");
-  canceled_ = false;
 
   // Figure out how long we can safely run the behavior
   const gm::Pose2D &initialPose = getCurrentRobotPose();
@@ -277,6 +277,9 @@ uint32_t MoveBackRecoveryCostmap::runBehavior(std::string &message) {
   publishStop();
   ROS_INFO("Finished MoveBack-Recovery");
 
+  // Reset when the run ends, not when it starts: a cancel that comes before
+  // runBehavior starts must still stop this run
+  canceled_ = false;
   return res;
 }
 

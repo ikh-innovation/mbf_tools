@@ -30,6 +30,7 @@ void PIHDocking::initialize(std::string name, tf2_ros::Buffer* tf,
     occupied_ths_crv = occupied_ths_;
 
 
+    canceled_ = false;
     initialized_ = true;
 }
 
@@ -142,7 +143,6 @@ uint32_t PIHDocking::runBehavior (std::string& message)
 {
     ROS_ASSERT (initialized_);
     ROS_INFO("Start Moveback-Recovery.");
-    canceled_ = false;
 
     // Figure out how long we can safely run the behavior
     const gm::Pose2D& initialPose = getCurrentRobotPose();
@@ -162,6 +162,9 @@ uint32_t PIHDocking::runBehavior (std::string& message)
     
     ROS_INFO("Finished MoveBack-Recovery");
 
+    // Reset when the run ends, not when it starts: a cancel that comes before
+    // runBehavior starts must still stop this run
+    canceled_ = false;
     return res;
 
 }
