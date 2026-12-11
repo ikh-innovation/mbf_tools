@@ -1,3 +1,5 @@
+#include <cmath>
+
 #include <pluginlib/class_list_macros.h>
 #include <tf2/utils.h>
 #include <pih_undocking/pih_undocking.h>
@@ -51,6 +53,20 @@ gm::Pose2D PIHUndocking::getCurrentRobotPose() const
     return pose;
 }
 
+// Returns false when the costmap has no current pose: it then leaves a stale or an identity pose
+bool PIHUndocking::getCurrentRobotPose(gm::Pose2D& pose) const
+{
+    geometry_msgs::PoseStamped p;
+    if (!local_costmap_->getRobotPose(p))
+    {
+        return false;
+    }
+    pose.x = p.pose.position.x;
+    pose.y = p.pose.position.y;
+    pose.theta = tf2::getYaw(p.pose.orientation);
+    return true;
+}
+
 uint32_t PIHUndocking::moveForward() const
 {
     unsigned int mx, my;
@@ -59,13 +75,22 @@ uint32_t PIHUndocking::moveForward() const
     twist.linear.x = linear_vel_frw_;
 
     ros::Rate r(controller_frequency_);
-    const gm::Pose2D initialPose = getCurrentRobotPose();
+    gm::Pose2D initialPose;
+    if (!getCurrentRobotPose(initialPose))
+    {
+        ROS_ERROR("Could not get the robot pose, do not move forwards");
+        return mbf_msgs::RecoveryResult::TF_ERROR;
+    }
     local_costmap_->getCostmap()->worldToMap(initialPose.x, initialPose.y, mx, my);
     double prev_cost = double(local_costmap_->getCostmap()->getCost(mx,my));
 
     ros::Time time_begin = ros::Time::now();
     // while (double dist_diff = (step_frw_length_ - getCurrentDiff(initialPose)) > 0.01 && !io_dock && ros::ok())
-    while (double dist_diff = (step_frw_length_ - getCurrentDiff(initialPose)) > 0.01 && !io_dock && ros::ok())
+    // The distance uses only a pose that the costmap confirmed (checked at the end of each cycle)
+    gm::Pose2D currentPose = initialPose;
+    while (double dist_diff = (step_frw_length_ - std::hypot(currentPose.x - initialPose.x,
+                                                            currentPose.y - initialPose.y)) > 0.01 &&
+           !io_dock && ros::ok())
     {
         ROS_DEBUG("dist_diff = %.2f", dist_diff);
         double remaining_time = dist_diff / twist.linear.x;
@@ -84,15 +109,6 @@ uint32_t PIHUndocking::moveForward() const
             return mbf_msgs::RecoveryResult::CANCELED;
         }
 
-        // A stale transform freezes the pose, so the distance would never grow: stop instead
-        geometry_msgs::PoseStamped robot_pose;
-        if (!local_costmap_->getRobotPose(robot_pose))
-        {
-            publishStop();
-            ROS_ERROR("Could not get the robot pose, stop moving forwards");
-            return mbf_msgs::RecoveryResult::TF_ERROR;
-        }
-
         cmd_vel_pub_.publish(twist);
 
         ////////////
@@ -109,6 +125,15 @@ uint32_t PIHUndocking::moveForward() const
 
         ros::spinOnce();
         r.sleep();
+
+        // A stale transform freezes the pose and a failed lookup gives the identity pose,
+        // so the distance would be wrong: stop instead
+        if (!getCurrentRobotPose(currentPose))
+        {
+            publishStop();
+            ROS_ERROR("Could not get the robot pose, stop moving forwards");
+            return mbf_msgs::RecoveryResult::TF_ERROR;
+        }
     }
     return mbf_msgs::RecoveryResult::SUCCESS;
 }

@@ -49,6 +49,7 @@ public:
 
     private:
     gm::Pose2D getCurrentRobotPose() const;
+    bool getCurrentRobotPose(gm::Pose2D& pose) const;
     uint32_t moveForward() const;
     uint32_t publishStop() const;
     double getCurrentDiff(const gm::Pose2D referencePose) const;
