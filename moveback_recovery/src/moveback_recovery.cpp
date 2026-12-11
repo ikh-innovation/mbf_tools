@@ -23,6 +23,7 @@ void MoveBackRecovery::initialize(std::string name, tf2_ros::Buffer* tf,
     private_nh.param("step_back_length", step_back_length_, 1.0);
     private_nh.param("step_back_timeout", step_back_timeout_, 15.0);
 
+    canceled_ = false;
     initialized_ = true;
 }
 
@@ -106,7 +107,6 @@ uint32_t MoveBackRecovery::runBehavior (std::string& message)
 {
     ROS_ASSERT (initialized_);
     ROS_INFO("Start Moveback-Recovery.");
-    canceled_ = false;
 
     // Figure out how long we can safely run the behavior
     const gm::Pose2D& initialPose = getCurrentRobotPose();
@@ -124,6 +124,9 @@ uint32_t MoveBackRecovery::runBehavior (std::string& message)
 
     publishStop();
     ROS_INFO("Finished MoveBack-Recovery");
+    // Reset when the run ends, not when it starts: a cancel that comes before
+    // runBehavior starts must still stop this run
+    canceled_ = false;
     return res;
 }
 
