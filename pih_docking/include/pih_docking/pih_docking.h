@@ -7,6 +7,7 @@
 #include <tf2_ros/buffer.h>
 #include <std_msgs/Bool.h>
 #include <ikh_ros_msgs/Labjack_dout.h>
+#include <ros/callback_queue.h>
 
 namespace gm=geometry_msgs;
 namespace cmap=costmap_2d;
@@ -60,6 +61,9 @@ public:
     costmap_2d::Costmap2DROS* local_costmap_;
     tf2_ros::Buffer* tf_;
     ros::Publisher cmd_vel_pub_;
+    // io_dock_cb runs from this queue in runBehavior, not from the global queue MBF spins.
+    // Declared before io_dock_sub so it outlives the subscriber.
+    mutable ros::CallbackQueue io_dock_queue_;
     ros::Subscriber io_dock_sub;
     bool initialized_;
     bool canceled_;

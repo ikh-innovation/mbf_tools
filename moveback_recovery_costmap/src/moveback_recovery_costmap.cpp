@@ -221,7 +221,6 @@ uint32_t MoveBackRecoveryCostmap::moveBack() {
       }
     }
 
-    ros::spinOnce();
     r.sleep();
   }
   return mbf_msgs::RecoveryResult::SUCCESS;

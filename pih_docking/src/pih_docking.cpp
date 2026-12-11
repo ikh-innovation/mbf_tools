@@ -16,7 +16,9 @@ void PIHDocking::initialize(std::string name, tf2_ros::Buffer* tf,
     local_costmap_ = local_costmap;
 
     cmd_vel_pub_ = nh_.advertise<gm::Twist>("cmd_vel", 10);
-    io_dock_sub = nh_.subscribe("io_dock_topic", 10, &PIHDocking::io_dock_cb, this);
+    ros::NodeHandle io_dock_nh;
+    io_dock_nh.setCallbackQueue(&io_dock_queue_);
+    io_dock_sub = io_dock_nh.subscribe("io_dock_topic", 10, &PIHDocking::io_dock_cb, this);
 
     ros::NodeHandle private_nh("~/" + name);
 
@@ -70,6 +72,7 @@ uint32_t PIHDocking::moveBack() const
     double prev_cost = double(local_costmap_->getCostmap()->getCost(mx,my));
 
     ros::Time time_begin = ros::Time::now();
+    io_dock_queue_.callAvailable();
     while (double dist_diff = (step_back_length_ - getCurrentDiff(initialPose)) > 0.01 && !io_dock && ros::ok())
     {
         ROS_DEBUG("dist_diff = %.2f", dist_diff);
@@ -103,7 +106,7 @@ uint32_t PIHDocking::moveBack() const
         prev_cost = cost;
         ////////////
 
-        ros::spinOnce();
+        io_dock_queue_.callAvailable();
         r.sleep();
     }
     return mbf_msgs::RecoveryResult::SUCCESS;
